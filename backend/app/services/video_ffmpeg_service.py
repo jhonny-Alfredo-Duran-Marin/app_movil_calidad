@@ -56,6 +56,8 @@ class VideoFFmpegService:
                 str(concat_list_path),
                 "-c",
                 "copy",
+                "-movflags",
+                "+faststart",
                 str(output_path),
             ]
             resultado = subprocess.run(

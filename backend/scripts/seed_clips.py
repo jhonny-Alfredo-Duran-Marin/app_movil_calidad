@@ -1,92 +1,97 @@
-"""Script idempotente para generar clips .mp4 base de LSB y poblar clips_lsb."""
+"""Script idempotente para generar clips .mp4 animados de LSB y poblar clips_lsb."""
 
-import subprocess
 from pathlib import Path
 
 from app.config import get_settings
 from app.database import init_db
 from app.repositories.clip_repository import ClipRepository
+from app.services.avatar_lsb_renderer import renderizar_clip_avatar_lsb
 
-ALFABETO_LETRAS = list("ABCDEFGHIJKLMNOPQRSTUVWXYZ") + ["Ñ"]
+AVATAR_VERSION = "v2_avatar_480x360"
+
+ALFABETO_LETRAS = (
+    list("ABCDEFGHIJKL") + ["LL"] + list("MN") + ["Ñ"] + list("OPQRSTUVWXYZ")
+)
+
+NUMEROS_BASE = [str(n) for n in range(1, 11)]
 
 PALABRAS_BASE: list[tuple[str, str]] = [
     ("HOLA", "CORTESIA"),
+    ("BUENOS_DIAS", "CORTESIA"),
     ("GRACIAS", "CORTESIA"),
     ("POR_FAVOR", "CORTESIA"),
     ("ADIOS", "CORTESIA"),
-    ("BUENOS_DIAS", "CORTESIA"),
     ("PERDON", "CORTESIA"),
+    ("YO", "PALABRA"),
+    ("MI", "PALABRA"),
+    ("ES", "PALABRA"),
+    ("NOMBRE", "PALABRA"),
+    ("TRABAJO", "PALABRA"),
+    ("VIVO", "PALABRA"),
+    ("ABOGADO", "PALABRA"),
+    ("DOCTOR", "PALABRA"),
+    ("ELECTRICISTA", "PALABRA"),
+    ("POLICIA", "PALABRA"),
+    ("PRESIDENTE", "PALABRA"),
+    ("PROFESOR", "PALABRA"),
+    ("LA_PAZ", "PALABRA"),
+    ("SUCRE", "PALABRA"),
+    ("COCHABAMBA", "PALABRA"),
     ("SI", "PALABRA"),
     ("NO", "PALABRA"),
     ("AYUDA", "PALABRA"),
-    ("NOMBRE", "PALABRA"),
 ]
-
-PALETA_COLORES = (
-    "0x1E3A8A",
-    "0x0F766E",
-    "0x047857",
-    "0x4338CA",
-    "0x7C2D12",
-    "0x334155",
-)
 
 
 def _nombre_archivo_clip(glosa: str, categoria: str) -> str:
     """Devuelve un nombre de archivo ASCII seguro para cada glosa."""
+    if glosa.isdigit():
+        return f"numero_{glosa}.mp4"
     if categoria == "ALFABETO":
         sufijo = "NN" if glosa == "Ñ" else glosa
         return f"alfabeto_{sufijo}.mp4"
     return f"palabra_{glosa.lower()}.mp4"
 
 
-def _generar_clip_placeholder(destino: Path, color_hex: str) -> None:
-    """Genera un clip .mp4 estandarizado (320x240, 24fps, H.264, sin audio)."""
-    comando = [
-        "ffmpeg",
-        "-y",
-        "-f",
-        "lavfi",
-        "-i",
-        f"color=c={color_hex}:s=320x240:d=0.5:r=24",
-        "-c:v",
-        "libx264",
-        "-pix_fmt",
-        "yuv420p",
-        "-an",
-        str(destino),
-    ]
-    resultado = subprocess.run(comando, capture_output=True, text=True, check=False)
-    if resultado.returncode != 0:
-        raise RuntimeError(
-            f"No se pudo generar el clip base {destino.name}: {resultado.stderr.strip()}"
-        )
-
-
 def seed_clips_if_needed(db_path: Path, clips_dir: Path) -> int:
-    """Crea los clips base faltantes y sincroniza su registro en la tabla clips_lsb."""
+    """Crea o regenera los clips animados LSB y sincroniza su registro en clips_lsb."""
     clips_dir.mkdir(parents=True, exist_ok=True)
     clip_repo = ClipRepository(db_path)
 
-    catalogo: list[tuple[str, str]] = [
-        (letra, "ALFABETO") for letra in ALFABETO_LETRAS
-    ] + PALABRAS_BASE
+    version_file = clips_dir / ".avatar_version"
+    version_actual = (
+        version_file.read_text(encoding="utf-8").strip()
+        if version_file.is_file()
+        else ""
+    )
+    forzar_regeneracion = version_actual != AVATAR_VERSION
+
+    catalogo: list[tuple[str, str]] = (
+        [(letra, "ALFABETO") for letra in ALFABETO_LETRAS]
+        + [(numero, "ALFABETO") for numero in NUMEROS_BASE]
+        + PALABRAS_BASE
+    )
 
     generados = 0
-    for idx, (glosa, categoria) in enumerate(catalogo):
+    for glosa, categoria in catalogo:
         nombre_archivo = _nombre_archivo_clip(glosa, categoria)
         ruta_archivo = (clips_dir / nombre_archivo).resolve()
-        if not ruta_archivo.is_file():
-            color = PALETA_COLORES[idx % len(PALETA_COLORES)]
-            _generar_clip_placeholder(ruta_archivo, color)
+
+        if forzar_regeneracion or not ruta_archivo.is_file():
+            duracion_seg = renderizar_clip_avatar_lsb(ruta_archivo, glosa, categoria)
             generados += 1
+        else:
+            duracion_seg = 1.0 if (categoria == "ALFABETO" or glosa.isdigit()) else 1.25
 
         clip_repo.upsert_clip(
             glosa=glosa,
             categoria=categoria,
             ruta_archivo=str(ruta_archivo),
-            duracion_seg=0.5,
+            duracion_seg=duracion_seg,
         )
+
+    if forzar_regeneracion or generados > 0:
+        version_file.write_text(AVATAR_VERSION, encoding="utf-8")
 
     return generados
 
@@ -95,4 +100,4 @@ if __name__ == "__main__":
     settings = get_settings()
     init_db(settings.db_path)
     total = seed_clips_if_needed(settings.db_path, settings.clips_dir)
-    print(f"Seed completado. Clips nuevos generados: {total}")
+    print(f"Seed completado ({AVATAR_VERSION}). Clips avatar generados: {total}")

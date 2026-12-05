@@ -51,3 +51,14 @@ def test_resolver_rutas_clips_y_deletreo_rn02(test_settings: Settings) -> None:
     assert archivo_generado.is_file()
     assert archivo_generado.stat().st_size > 0
     assert tiempo_ms >= 1
+
+    # Caso 5: Catálogo completo de las 58 clases (frases, profesiones, ciudades y números)
+    glosas_catalogo, rutas_catalogo = translator.resolver_secuencia_clips(
+        "Yo vivo en La Paz y trabajo de doctor",
+        mapa_clips,
+    )
+    assert glosas_catalogo == ["YO", "VIVO", "LA_PAZ", "TRABAJO", "DOCTOR"]
+    assert len(rutas_catalogo) == 5
+
+    glosas_numero, _ = translator.resolver_secuencia_clips("10", mapa_clips)
+    assert glosas_numero == ["10"]

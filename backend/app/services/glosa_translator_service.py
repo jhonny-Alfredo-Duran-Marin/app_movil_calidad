@@ -31,6 +31,7 @@ class GlosaTranslatorService:
     FRASES_COMPUESTAS = {
         ("buenos", "dias"): "BUENOS_DIAS",
         ("por", "favor"): "POR_FAVOR",
+        ("la", "paz"): "LA_PAZ",
     }
 
     @staticmethod

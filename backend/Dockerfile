@@ -20,6 +20,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 RUN mkdir -p /app/data /app/models /app/static/videos_lsb /app/static/videos_generados
+RUN python -m scripts.seed_clips && rm -f /app/data/lsb.db*
 
 EXPOSE 8000
 
