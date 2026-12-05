@@ -30,6 +30,8 @@ services:
       context: ./mobile
       dockerfile: Dockerfile
     container_name: lsb-flutter-web
+    environment:
+      - BACKEND_URL=http://backend:8000
     ports:
       - "8080:80"
     depends_on:
