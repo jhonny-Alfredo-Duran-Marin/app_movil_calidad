@@ -1,6 +1,9 @@
 server {
-    listen ${PORT};
-    listen [::]:${PORT};
+    listen 80;
+    listen [::]:80;
+    listen 8080;
+    listen [::]:8080;
+    ${EXTRA_LISTEN}
     server_name _;
     client_max_body_size 30M;
 
