@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.env
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local SQLite DB & generated/seeded videos
+backend/data/*.db*
+backend/static/videos_generados/*.mp4
+backend/static/videos_lsb/*.mp4
+
+# Flutter build & tooling
+mobile/build/
+mobile/.dart_tool/
+mobile/coverage/
+mobile/.flutter-plugins*
+mobile/android/.gradle/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

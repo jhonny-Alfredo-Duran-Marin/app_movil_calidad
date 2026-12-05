@@ -1,0 +1,38 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: lsb-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+    environment:
+      - DB_PATH=/app/data/lsb.db
+      - CLIPS_DIR=/app/static/videos_lsb
+      - OUTPUT_DIR=/app/static/videos_generados
+      - CONFIDENCE_THRESHOLD=0.70
+      - AI_VIDEO_CONFIDENCE_THRESHOLD=0.50
+      - MODEL_PATH=/app/models/model_transformer_enco_v4.onnx
+      - MAX_TEXT_LENGTH=120
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./mobile
+      dockerfile: Dockerfile
+    container_name: lsb-flutter-web
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
