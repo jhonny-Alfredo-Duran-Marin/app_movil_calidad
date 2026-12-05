@@ -1,5 +1,6 @@
 """Router de envío de mensajes (texto / video de señas) e historial en tiempo real."""
 
+import asyncio
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
@@ -35,12 +36,11 @@ def obtener_historial(
     return [MensajeResponse(**msg) for msg in mensajes]
 
 
-@router.post("/texto", response_model=MensajeResponse)
-async def enviar_mensaje_texto(
+def _procesar_y_guardar_mensaje_texto(
     payload: MensajeTextoRequest,
-    settings: Settings = Depends(get_settings),
+    settings: Settings,
 ) -> MensajeResponse:
-    """Envía un mensaje de texto, genera su clip LSB y lo difunde por WebSocket."""
+    """Ejecuta validación de sala, ensamblaje FFmpeg y persistencia SQLite sin bloquear el event loop."""
     conv_repo = ConversacionRepository(settings.db_path)
     if conv_repo.obtener_conversacion(payload.conversacion_id) is None:
         raise HTTPException(
@@ -88,7 +88,20 @@ async def enviar_mensaje_texto(
         url_video=url_video,
         glosas=glosas,
     )
-    respuesta = MensajeResponse(**guardado)
+    return MensajeResponse(**guardado)
+
+
+@router.post("/texto", response_model=MensajeResponse)
+async def enviar_mensaje_texto(
+    payload: MensajeTextoRequest,
+    settings: Settings = Depends(get_settings),
+) -> MensajeResponse:
+    """Envía un mensaje de texto, genera su clip LSB y lo difunde por WebSocket."""
+    respuesta = await asyncio.to_thread(
+        _procesar_y_guardar_mensaje_texto,
+        payload,
+        settings,
+    )
     await ws_manager.difundir_a_sala(
         payload.conversacion_id,
         {"evento": "nuevo_mensaje", "mensaje": respuesta.model_dump()},

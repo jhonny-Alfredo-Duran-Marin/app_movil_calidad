@@ -1,0 +1,426 @@
+{
+  "info": {
+    "_postman_id": "9a7d5c3e-2f4b-4b6c-8e1a-1234567890ab",
+    "name": "Comunicacion Bidireccional LSB - QA (Capitulo 3)",
+    "description": "Coleccion automatizada de pruebas de integracion (Tabla 3.6) y seguridad acotada (Tabla 3.9) para la API FastAPI de Lengua de Senas Boliviana.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://appmovilcalidad-production.up.railway.app",
+      "type": "string"
+    },
+    {
+      "key": "usuario_a_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "usuario_b_id",
+      "value": "2",
+      "type": "string"
+    },
+    {
+      "key": "conversacion_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "url_video",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Healthcheck del Backend",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('Backend operativo', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.status).to.eql('ok');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": ["{{base_url}}"],
+          "path": ["health"]
+        }
+      }
+    },
+    {
+      "name": "02. Acceso Simplificado Usuario A (CU-01)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('Retorna usuario_id y datos de Carlos QA', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.usuario_id).to.be.a('number');",
+              "    pm.expect(json.nombre).to.eql('Carlos QA');",
+              "    pm.collectionVariables.set('usuario_a_id', String(json.usuario_id));",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"carlos.sordo.qa@uagrm.edu.bo\",\n  \"nombre\": \"Carlos QA\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/usuarios/acceso",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "usuarios", "acceso"]
+        }
+      }
+    },
+    {
+      "name": "03. Acceso Simplificado Usuario B (CU-01)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('Retorna usuario_id y datos de Maria QA', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.usuario_id).to.be.a('number');",
+              "    pm.expect(json.nombre).to.eql('Maria QA');",
+              "    pm.collectionVariables.set('usuario_b_id', String(json.usuario_id));",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"maria.oyente.qa@uagrm.edu.bo\",\n  \"nombre\": \"Maria QA\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/usuarios/acceso",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "usuarios", "acceso"]
+        }
+      }
+    },
+    {
+      "name": "04. Buscar Contacto por Correo (CU-02)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('Encuentra a Maria QA en la busqueda', function () {",
+              "    const lista = pm.response.json();",
+              "    pm.expect(lista).to.be.an('array').that.is.not.empty;",
+              "    pm.expect(lista[0].correo).to.eql('maria.oyente.qa@uagrm.edu.bo');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/usuarios/buscar?correo=maria.oyente.qa@uagrm.edu.bo",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "usuarios", "buscar"],
+          "query": [{"key": "correo", "value": "maria.oyente.qa@uagrm.edu.bo"}]
+        }
+      }
+    },
+    {
+      "name": "05. Crear o Abrir Conversacion 1 a 1 (CU-02 / RN02)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('Retorna conversacion_id unico', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.conversacion_id).to.be.a('number');",
+              "    pm.expect(json.contacto_correo).to.eql('maria.oyente.qa@uagrm.edu.bo');",
+              "    pm.collectionVariables.set('conversacion_id', String(json.conversacion_id));",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usuario_id\": {{usuario_a_id}},\n  \"correo_contacto\": \"maria.oyente.qa@uagrm.edu.bo\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/conversaciones",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "conversaciones"]
+        }
+      }
+    },
+    {
+      "name": "06. Diagnostico Modelo IA ONNX 58 Clases (CU-03)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('Modelo ONNX cargado con 58 clases', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.modelo_cargado).to.eql(true);",
+              "    pm.expect(json.total_clases).to.eql(58);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/ia/info",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "ia", "info"]
+        }
+      }
+    },
+    {
+      "name": "07. Texto a Video LSB con Glosas (CU-04)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('Genera TEXTO_A_VIDEO con HOLA y LA_PAZ', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.tipo_origen).to.eql('TEXTO_A_VIDEO');",
+              "    pm.expect(json.glosas).to.include('HOLA');",
+              "    pm.expect(json.glosas).to.include('LA_PAZ');",
+              "    pm.expect(json.url_video).to.include('/static/videos_generados/');",
+              "    pm.collectionVariables.set('url_video', json.url_video);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"conversacion_id\": {{conversacion_id}},\n  \"remitente_id\": {{usuario_b_id}},\n  \"texto\": \"Hola, yo vivo en La Paz\",\n  \"generar_video_lsb\": true\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/mensajes/texto",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mensajes", "texto"]
+        }
+      }
+    },
+    {
+      "name": "08. Deletreo Dactilologico Automatico RN03 (CU-04)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('Aplica deletreo J-U-A-N para palabra fuera de catalogo', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.glosas).to.eql(['J', 'U', 'A', 'N']);",
+              "    pm.expect(json.url_video).to.include('.mp4');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"conversacion_id\": {{conversacion_id}},\n  \"remitente_id\": {{usuario_b_id}},\n  \"texto\": \"Juan\",\n  \"generar_video_lsb\": true\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/mensajes/texto",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mensajes", "texto"]
+        }
+      }
+    },
+    {
+      "name": "09. Reproducir Clip MP4 Generado (CU-05)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('Stream MP4 no vacio disponible', function () {",
+              "    pm.expect(pm.response.responseSize).to.be.above(1000);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}{{url_video}}",
+          "host": ["{{base_url}}{{url_video}}"]
+        }
+      }
+    },
+    {
+      "name": "10. Consultar Historial Cronologico (CU-06)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('Historial retorna mensajes almacenados en orden', function () {",
+              "    const lista = pm.response.json();",
+              "    pm.expect(lista).to.be.an('array');",
+              "    pm.expect(lista.length).to.be.at.least(2);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mensajes/{{conversacion_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mensajes", "{{conversacion_id}}"]
+        }
+      }
+    },
+    {
+      "name": "11. Seguridad: Bloqueo SQL Injection (Tabla 3.9)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200 OK sin error SQL', function () { pm.response.to.have.status(200); });",
+              "pm.test('No expone registros ante payload SQLi', function () {",
+              "    const lista = pm.response.json();",
+              "    pm.expect(lista).to.be.an('array').that.is.empty;",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/usuarios/buscar?correo=' OR '1'='1",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "usuarios", "buscar"],
+          "query": [{"key": "correo", "value": "' OR '1'='1"}]
+        }
+      }
+    },
+    {
+      "name": "12. Seguridad: Sanitizacion Metacaracteres FFmpeg (Tabla 3.9)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200 OK tras sanitizar metacaracteres', function () { pm.response.to.have.status(200); });",
+              "pm.test('Solo procesa glosa limpia sin ejecutar shell', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.glosas).to.include('HOLA');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"conversacion_id\": {{conversacion_id}},\n  \"remitente_id\": {{usuario_b_id}},\n  \"texto\": \"Hola; rm -rf / && |\",\n  \"generar_video_lsb\": true\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/mensajes/texto",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mensajes", "texto"]
+        }
+      }
+    },
+    {
+      "name": "13. Seguridad: Rechazo Texto > 120 Caracteres RN05 (HTTP 422)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Rechaza texto excesivo con HTTP 422', function () { pm.response.to.have.status(422); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"conversacion_id\": {{conversacion_id}},\n  \"remitente_id\": {{usuario_b_id}},\n  \"texto\": \"Este mensaje supera intencionalmente los ciento veinte caracteres permitidos por la regla de negocio RN05 para validar el rechazo HTTP 422 en Pydantic.\",\n  \"generar_video_lsb\": true\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/mensajes/texto",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mensajes", "texto"]
+        }
+      }
+    }
+  ]
+}
